@@ -1,11 +1,13 @@
 import { InlineKeyboard, type Context, type MiddlewareFn } from "grammy";
+import { isAdmin } from "../admin.js";
 import { CONFIG } from "../config.js";
 import { getSubscriptionExpiry } from "../db/database.js";
 import { tr } from "../i18n.js";
 import {
   createSubscriptionPayload,
   currentUnixTime,
-  hasActiveSubscription,
+  freeAdminAccessText,
+  hasBotAccess,
   SUBSCRIPTION_PERIOD_SECONDS,
   subscriptionExpiryText,
 } from "../logic/subscription.js";
@@ -30,9 +32,10 @@ export async function sendSubscriptionPrompt(ctx: Context) {
 }
 
 export async function subscribeCommand(ctx: Context) {
-  if (ctx.chat?.type !== "private") return sendSubscriptionPrompt(ctx);
   const userId = ctx.from?.id;
   if (!userId) return;
+  if (isAdmin(userId)) return ctx.reply(freeAdminAccessText(ctx));
+  if (ctx.chat?.type !== "private") return sendSubscriptionPrompt(ctx);
 
   const expiresAt = getSubscriptionExpiry(userId);
   const manageText = tr(
@@ -85,12 +88,12 @@ export async function subscriptionOpenCBQ(ctx: Context) {
   return subscribeCommand(ctx);
 }
 
-export const requireActiveSubscription: MiddlewareFn<Context> = async (
+export const requireBotAccess: MiddlewareFn<Context> = async (
   ctx,
   next,
 ) => {
   if (!ctx.from) return;
-  if (hasActiveSubscription(ctx.from.id)) return next();
+  if (hasBotAccess(ctx.from.id)) return next();
 
   if (ctx.inlineQuery) {
     await ctx.answerInlineQuery([], {

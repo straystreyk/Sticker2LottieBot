@@ -45,6 +45,8 @@ Open `/subscribe` in a private chat with the bot to buy a 30-day subscription or
 
 Conversion, downloads, Sticker Doctor, My Studio, the inline gallery, and sticker pack tools require an active subscription. Access begins after Telegram confirms payment and ends at the expiration time Telegram reports. `/subscribe`, `/help`, and `/paysupport` remain available after expiration.
 
+Accounts listed in `ADMIN_USER_IDS` have free access to all bot features.
+
 Send an animated sticker, `.json`, `.lottie`, or `.svg` file right away. The bot detects the direction automatically.
 
 Use `/convert` or `/settings` to choose how animated `.tgs` stickers should be exported:

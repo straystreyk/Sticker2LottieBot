@@ -1,4 +1,5 @@
 import type { Context } from "grammy";
+import { isAdmin } from "../admin.js";
 import { CONFIG } from "../config.js";
 import {
   getSubscriptionExpiry,
@@ -13,6 +14,7 @@ import { logInfo, logWarn } from "../logger.js";
 import { parseStarSupportPayload } from "../logic/starsSupport.js";
 import {
   currentUnixTime,
+  freeAdminAccessText,
   parseSubscriptionPayload,
   subscriptionExpiryText,
 } from "../logic/subscription.js";
@@ -37,6 +39,11 @@ export async function starsPreCheckoutHandler(ctx: Context) {
         "Откройте /subscribe, чтобы получить новый счёт для своего аккаунта.",
       ),
     );
+    return;
+  }
+
+  if (isAdmin(query.from.id)) {
+    await ctx.answerPreCheckoutQuery(false, freeAdminAccessText(ctx));
     return;
   }
 

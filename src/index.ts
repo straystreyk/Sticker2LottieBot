@@ -34,7 +34,7 @@ import {
   starsSuccessfulPaymentHandler,
 } from "./handlers/starsPaymentHandler.js";
 import {
-  requireActiveSubscription,
+  requireBotAccess,
   subscribeCommand,
   subscriptionOpenCBQ,
 } from "./commands/subscribe.js";
@@ -194,7 +194,7 @@ const startServer = async () => {
   bot.on("message:successful_payment", starsSuccessfulPaymentHandler);
   bot.on("message:refunded_payment", starsRefundedPaymentHandler);
 
-  bot.use(requireActiveSubscription);
+  bot.use(requireBotAccess);
 
   bot.command("convert", convertCommand);
   bot.command("download_pack", downloadPackCommand);

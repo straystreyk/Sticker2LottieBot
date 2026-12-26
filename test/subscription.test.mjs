@@ -5,12 +5,15 @@ test("Stars subscriptions control access through the production bot handlers", a
   process.env.BOT_TOKEN = "123456:test-token";
   process.env.DB_PATH = ":memory:";
   process.env.SUBSCRIPTION_PRICE_STARS = "300";
-  process.env.ADMIN_USER_IDS = "";
+  process.env.ADMIN_USER_IDS = "99";
   t.mock.method(console, "log", () => {});
 
   const { default: bot } = await import("../dist/bot.js");
   const { getSubscriptionExpiry, recordConversionResult } = await import(
     "../dist/db/database.js"
+  );
+  const { createSubscriptionPayload } = await import(
+    "../dist/logic/subscription.js"
   );
   bot.botInfo = {
     id: 123456,
@@ -59,25 +62,28 @@ test("Stars subscriptions control access through the production bot handlers", a
     await bot.handleUpdate({ update_id: ++updateId, ...update });
   }
 
-  function message(content) {
+  function message(content, sender = user) {
     return send({
       message: {
         message_id: updateId + 1,
         date: now,
-        chat,
-        from: user,
+        chat: { id: sender.id, type: "private" },
+        from: sender,
         ...content,
       },
     });
   }
 
-  function command(text) {
-    return message({
-      text,
-      entities: [
-        { type: "bot_command", offset: 0, length: text.split(" ")[0].length },
-      ],
-    });
+  function command(text, sender = user) {
+    return message(
+      {
+        text,
+        entities: [
+          { type: "bot_command", offset: 0, length: text.split(" ")[0].length },
+        ],
+      },
+      sender,
+    );
   }
 
   function callback(data) {
@@ -155,17 +161,21 @@ test("Stars subscriptions control access through the production bot handlers", a
   assert.match(payloadFor("sendMessage").text, /Access until/);
 
   await callback("support:stars:50");
-  assert.deepEqual(calls.map(({ method }) => method), ["answerCallbackQuery"]);
+  assert.deepEqual(
+    calls.map(({ method }) => method),
+    ["answerCallbackQuery"],
+  );
   assert.match(payloadFor("answerCallbackQuery").text, /\/subscribe/);
 
   await callback("onboard:demo");
-  assert.deepEqual(calls.map(({ method }) => method), [
-    "answerCallbackQuery",
-    "sendSticker",
-    "sendDocument",
-    "sendMessage",
-  ]);
-  assert.match(payloadFor("sendMessage").text, /What would you like to do next/);
+  assert.deepEqual(
+    calls.map(({ method }) => method),
+    ["answerCallbackQuery", "sendSticker", "sendDocument", "sendMessage"],
+  );
+  assert.match(
+    payloadFor("sendMessage").text,
+    /What would you like to do next/,
+  );
 
   recordConversionResult({
     telegramUserId: user.id,
@@ -222,4 +232,33 @@ test("Stars subscriptions control access through the production bot handlers", a
   assert.match(payloadFor("sendMessage").text, /require a subscription/);
   await command("/paysupport");
   assert.match(payloadFor("sendMessage").text, /@MasterSaya/);
+
+  const admin = { ...user, id: 99 };
+  assert.equal(getSubscriptionExpiry(admin.id), 0);
+  await command("/start", admin);
+  assert.match(payloadFor("sendMessage").text, /I convert Telegram stickers/);
+  await command("/start studio", admin);
+  assert.match(payloadFor("sendMessage").text, /My Studio/);
+  await command("/doctor", admin);
+  assert.match(payloadFor("sendMessage").text, /Sticker Doctor/);
+  await command("/subscribe", admin);
+  assert.deepEqual(
+    calls.map(({ method }) => method),
+    ["sendMessage"],
+  );
+  assert.match(payloadFor("sendMessage").text, /free access/);
+
+  await send({
+    pre_checkout_query: {
+      ...checkout,
+      id: "admin-checkout",
+      from: admin,
+      invoice_payload: createSubscriptionPayload(admin.id, 300),
+    },
+  });
+  assert.equal(payloadFor("answerPreCheckoutQuery").ok, false);
+  assert.match(
+    payloadFor("answerPreCheckoutQuery").error_message,
+    /free access/,
+  );
 });

@@ -96,9 +96,9 @@
     "semantic_hash": ""
   },
   "src/commands/start.ts": {
-    "mtime": 1798263025.7238362,
-    "seen": 1798263091.951967,
-    "ast_hash": "bb8a65bc52abd470cc8cb89b06bcfef9",
+    "mtime": 1798263601.075568,
+    "seen": 1798263657.53426,
+    "ast_hash": "796c7eccd7a2c2c1ce59219ad386c448",
     "semantic_hash": ""
   },
   "src/commands/stats.ts": {
@@ -150,9 +150,9 @@
     "semantic_hash": ""
   },
   "src/index.ts": {
-    "mtime": 1798263322.2092795,
-    "seen": 1798263341.114732,
-    "ast_hash": "a31b58a0cd6cabe13cdc424067d8887e",
+    "mtime": 1798263601.105957,
+    "seen": 1798263657.534267,
+    "ast_hash": "884bf9555b8a88d3cd0aad0d1d9c9357",
     "semantic_hash": ""
   },
   "src/logic/downloadStickerSet.ts": {
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798263302.5383997,
-    "seen": 1798263341.11483,
-    "ast_hash": "6f1e0538081efae3d48db8b1299abd7e",
+    "mtime": 1798263601.138335,
+    "seen": 1798263657.534313,
+    "ast_hash": "164585a1071faa7afb1f0d56cd1a852f",
     "semantic_hash": ""
   },
   "docker-compose.yml": {
@@ -258,9 +258,9 @@
     "semantic_hash": ""
   },
   "src/handlers/starsPaymentHandler.ts": {
-    "mtime": 1798263322.131662,
-    "seen": 1798263341.11473,
-    "ast_hash": "0c6fd42ddfe2cd4ad7632b68245f9512",
+    "mtime": 1798263601.1217349,
+    "seen": 1798263657.534265,
+    "ast_hash": "3503a58ac8051f767767bdac0a20fafc",
     "semantic_hash": ""
   },
   "src/logic/starsSupport.ts": {
@@ -414,21 +414,21 @@
     "semantic_hash": ""
   },
   "src/commands/subscribe.ts": {
-    "mtime": 1798263120.7670412,
-    "seen": 1798263128.9081259,
-    "ast_hash": "47fa7b033aff3c2c33c7b82019c61c30",
+    "mtime": 1798263601.0906384,
+    "seen": 1798263657.534262,
+    "ast_hash": "fd92b0b4a5145b5ebf6b7b483f2881b5",
     "semantic_hash": ""
   },
   "src/logic/subscription.ts": {
-    "mtime": 1798263120.7792041,
-    "seen": 1798263128.908156,
-    "ast_hash": "ef20961f0811319cbbf300c4c0440585",
+    "mtime": 1798263601.0584168,
+    "seen": 1798263657.534274,
+    "ast_hash": "c263c7fabbae69c0b581e77f3faa0758",
     "semantic_hash": ""
   },
   "test/subscription.test.mjs": {
-    "mtime": 1798263338.0137722,
-    "seen": 1798263341.114827,
-    "ast_hash": "6698b1fa9e47f2f6ec4bb190e3d3af06",
+    "mtime": 1798263652.0403175,
+    "seen": 1798263657.534305,
+    "ast_hash": "83c5d051959ba99ea602495dbb33cf3a",
     "semantic_hash": ""
   },
   "graphify-out/memory/query_20261018_080801_\u043f\u043e\u0447\u0435\u043c\u0443_svg_\u0441_css_\u043a\u043b\u0430\u0441\u0441\u0430\u043c\u0438_\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u0441\u044f_\u0447\u0451\u0440\u043d\u044b\u043c_\u043f\u0440\u0438_\u043a\u043e.md": {

@@ -1,7 +1,7 @@
 import { InlineKeyboard, type Context } from "grammy";
 import { logProductEvent, setUserStartAttribution } from "../db/database.js";
 import { tr } from "../i18n.js";
-import { hasActiveSubscription } from "../logic/subscription.js";
+import { hasBotAccess } from "../logic/subscription.js";
 import { studioCommand } from "./studio.js";
 import { sendSubscriptionPrompt, subscribeCommand } from "./subscribe.js";
 
@@ -22,7 +22,7 @@ export async function startCommand(ctx: Context) {
   });
 
   if (payload === "subscribe") return subscribeCommand(ctx);
-  if (!hasActiveSubscription(userId)) return sendSubscriptionPrompt(ctx);
+  if (!hasBotAccess(userId)) return sendSubscriptionPrompt(ctx);
   if (payload === "studio") return studioCommand(ctx);
 
   const keyboard = new InlineKeyboard()

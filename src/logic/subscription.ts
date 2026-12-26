@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Context } from "grammy";
+import { isAdmin } from "../admin.js";
 import { getSubscriptionExpiry } from "../db/database.js";
 import { getLocale, tr } from "../i18n.js";
 
@@ -13,8 +14,16 @@ export function currentUnixTime() {
   return Math.floor(Date.now() / 1000);
 }
 
-export function hasActiveSubscription(userId: number) {
-  return getSubscriptionExpiry(userId) > currentUnixTime();
+export function hasBotAccess(userId: number) {
+  return isAdmin(userId) || getSubscriptionExpiry(userId) > currentUnixTime();
+}
+
+export function freeAdminAccessText(ctx: Context) {
+  return tr(
+    ctx,
+    "Your account has free access to the bot.",
+    "Для вашего аккаунта доступ к боту бесплатный.",
+  );
 }
 
 export function subscriptionExpiryText(ctx: Context, expiresAt: number) {
