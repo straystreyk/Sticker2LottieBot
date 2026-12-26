@@ -1,7 +1,6 @@
 import { InlineKeyboard, type Context } from "grammy";
 import { logProductEvent } from "../db/database.js";
 import { tr } from "../i18n.js";
-import { sendDonationPrompt } from "./sendDonationPrompt.js";
 
 export async function sendResultActions(
   ctx: Context,
@@ -46,14 +45,6 @@ export async function sendResultActions(
   );
 }
 
-export async function sendDonationPromptSafely(ctx: Context) {
-  try {
-    await sendDonationPrompt(ctx);
-  } catch (error) {
-    console.error("Unable to send donation prompt", error);
-  }
-}
-
 export async function sendPostConversionMessages(
   ctx: Context,
   options?: { canAddToPack?: boolean },
@@ -63,5 +54,4 @@ export async function sendPostConversionMessages(
   } catch (error) {
     console.error("Unable to send result actions", error);
   }
-  await sendDonationPromptSafely(ctx);
 }

@@ -9,7 +9,6 @@ import {
 import { logConversion, logProductEvent } from "../db/database.js";
 import type { PackOutputFormat } from "../store/downloadPackStore.js";
 import { tr } from "../i18n.js";
-import { sendDonationPromptSafely } from "./resultActions.js";
 import { recordSentResult } from "./conversionHistory.js";
 
 const extractSetName = (value: string) => {
@@ -207,8 +206,6 @@ export const downloadStickerSet = async (
       included,
       skipped,
     });
-
-    await sendDonationPromptSafely(ctx);
   } catch (error) {
     console.error(error);
     logConversion({

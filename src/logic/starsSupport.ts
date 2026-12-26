@@ -1,21 +1,14 @@
-export const STAR_SUPPORT_AMOUNTS = [50, 100, 250] as const;
+const STAR_SUPPORT_AMOUNTS = [50, 100, 250] as const;
 
-export type StarSupportAmount = (typeof STAR_SUPPORT_AMOUNTS)[number];
+type StarSupportAmount = (typeof STAR_SUPPORT_AMOUNTS)[number];
 
-export type StarSupportPayload = {
+type StarSupportPayload = {
   telegramUserId: number;
   amount: StarSupportAmount;
 };
 
-export function isStarSupportAmount(value: number): value is StarSupportAmount {
+function isStarSupportAmount(value: number): value is StarSupportAmount {
   return STAR_SUPPORT_AMOUNTS.includes(value as StarSupportAmount);
-}
-
-export function createStarSupportPayload(
-  telegramUserId: number,
-  amount: StarSupportAmount,
-) {
-  return `support:stars:${telegramUserId}:${amount}:${Date.now()}`;
 }
 
 export function parseStarSupportPayload(

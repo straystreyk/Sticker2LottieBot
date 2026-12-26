@@ -10,10 +10,7 @@ import { gzipSync } from "node:zlib";
 import { CONFIG } from "../config.js";
 import { logConversion, logProductEvent } from "../db/database.js";
 import { resultStore } from "../store/resultStore.js";
-import {
-  sendDonationPromptSafely,
-  sendPostConversionMessages,
-} from "./resultActions.js";
+import { sendPostConversionMessages } from "./resultActions.js";
 import { recordSentResult } from "./conversionHistory.js";
 import { tr } from "../i18n.js";
 import { replyWithTgsDocument } from "./tgsDocument.js";
@@ -1208,7 +1205,6 @@ export async function svgFileToTgsSticker(ctx: Context, fileId: string) {
           .filter(Boolean)
           .join("; "),
       });
-      await sendDonationPromptSafely(ctx);
       return;
     }
 
@@ -1285,8 +1281,6 @@ export async function svgFileToTgsSticker(ctx: Context, fileId: string) {
 
     if (telegramAccepted) {
       await sendPostConversionMessages(ctx, { canAddToPack: true });
-    } else {
-      await sendDonationPromptSafely(ctx);
     }
   } catch (error) {
     logConversion({

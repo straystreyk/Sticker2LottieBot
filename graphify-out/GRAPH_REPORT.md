@@ -1,107 +1,112 @@
-# Graph Report - Sticker2LottieBot  (2026-10-18)
+# Graph Report - Sticker2LottieBot  (2026-12-26)
 
 ## Corpus Check
-- 71 files · ~31,013 words
+- 73 files · ~25,671 words
 - Verdict: corpus is large enough that graph structure adds value.
+- Unclassified: 7 file(s) not represented in the graph (top: (none) 5, .example 1, .tgs 1)
 
 ## Summary
-- 482 nodes · 1193 edges · 25 communities (23 shown, 2 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 47 edges (avg confidence: 0.8)
+- 514 nodes · 1352 edges · 22 communities (21 shown, 1 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 49 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ec04d635`
+- Built from commit: `a576b17b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - database.ts
 - Q: Analyze unusually high failed conversion count in bot statistics
-- downloadStickerSet.ts
+- grammy
 - index.ts
 - starsPaymentHandler.ts
 - Q: Как исправить неравномерное движение заливки пальца при конвертации Jitter Lottie в Telegram TGS?
 - users.ts
 - Q: Какие новые продуктовые функции лучше всего повысят конверсию, вовлечённость и удержание Sticker2LottieBot?
 - svgFileToTgsSticker.ts
+- subscription.test.mjs
 - lottieAutoFix.ts
 - Q: Какие фичи добавить в Sticker2LottieBot и как лучше продвигать бот с учетом текущей статистики?
 - logProductEvent
 - package.json
-- /graphify
+- publishStickerPack.ts
 - 🚀 How to Use
 - compilerOptions
-- convertSvgFile.ts
+- tgs-bot
 - AGENTS.md
 - Q: Как Моя студия хранит стикеры: файлами на сервере или ссылками Telegram?
-- broadcast.ts
-- doctor.ts
-- stats.ts
+- isAdmin
+- Q: Почему SVG с CSS-классами становится чёрным при конвертации в TGS?
 
 ## God Nodes (most connected - your core abstractions)
-1. `tr()` - 79 edges
-2. `logProductEvent()` - 61 edges
-3. `startServer()` - 55 edges
-4. `svgToLottie()` - 22 edges
-5. `lottieFileToTgsSticker()` - 17 edges
-6. `downloadStickerSet()` - 16 edges
-7. `svgFileToTgsSticker()` - 16 edges
-8. `stickerToFile()` - 14 edges
-9. `/graphify` - 14 edges
-10. `What You Must Do When Invoked` - 14 edges
+1. `tr()` - 82 edges
+2. `startServer()` - 59 edges
+3. `logProductEvent()` - 56 edges
+4. `grammy` - 45 edges
+5. `svgToLottie()` - 22 edges
+6. `lottieFileToTgsSticker()` - 16 edges
+7. `downloadStickerSet()` - 15 edges
+8. `svgFileToTgsSticker()` - 15 edges
+9. `stickerToFile()` - 14 edges
+10. `starsSuccessfulPaymentHandler()` - 13 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `startServer()` --indirect_call--> `autoFixCBQ()`  [INFERRED]
   src/index.ts → src/cbq/autoFixCBQ.ts
+- `startServer()` --indirect_call--> `starsPreCheckoutHandler()`  [INFERRED]
+  src/index.ts → src/handlers/starsPaymentHandler.ts
+- `startServer()` --indirect_call--> `starsSuccessfulPaymentHandler()`  [INFERRED]
+  src/index.ts → src/handlers/starsPaymentHandler.ts
+- `startServer()` --indirect_call--> `starsRefundedPaymentHandler()`  [INFERRED]
+  src/index.ts → src/handlers/starsPaymentHandler.ts
 - `startServer()` --indirect_call--> `doctorStartCBQ()`  [INFERRED]
   src/index.ts → src/cbq/doctorCBQ.ts
-- `startServer()` --indirect_call--> `starsSupportCBQ()`  [INFERRED]
-  src/index.ts → src/cbq/starsSupportCBQ.ts
-- `startServer()` --indirect_call--> `usersCBQ()`  [INFERRED]
-  src/index.ts → src/cbq/usersCBQ.ts
-- `startServer()` --indirect_call--> `broadcastCommand()`  [INFERRED]
-  src/index.ts → src/commands/broadcast.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (25 total, 2 thin omitted)
+## Communities (22 total, 1 thin omitted)
 
 ### Community 0 - "database.ts"
-Cohesion: 0.05
-Nodes (41): addBuilderItemStmt, allUserIdsStmt, builderItemsStmt, builderItemStmt, clearBuilderStmt, ConversionLogInput, ConversionResultInput, conversionResultsCountStmt (+33 more)
+Cohesion: 0.04
+Nodes (45): addBuilderItemStmt, allUserIdsStmt, builderItemsStmt, builderItemStmt, clearBuilderStmt, ConversionLogInput, ConversionResultInput, conversionResultsCountStmt (+37 more)
 
 ### Community 1 - "Q: Analyze unusually high failed conversion count in bot statistics"
 Cohesion: 0.40
 Nodes (4): Answer, Outcome, Q: Analyze unusually high failed conversion count in bot statistics, Source Nodes
 
-### Community 2 - "downloadStickerSet.ts"
+### Community 2 - "grammy"
 Cohesion: 0.08
-Nodes (28): clearStickerPackBuilder(), logConversion(), recordConversionResult(), updateStickerPackBuilderEmoji(), textHandler(), recordSentResult(), SentResultDetails, downloadStickerSet() (+20 more)
+Nodes (32): grammy, doctorStartCBQ(), formatCBQ(), doctorCommand(), startDoctor(), logConversion(), recordConversionResult(), setUserDefaultOutputFormat() (+24 more)
 
 ### Community 3 - "index.ts"
 Cohesion: 0.08
-Nodes (65): doctorCancelCBQ(), downloadPackChooseCBQ(), downloadPackFormatCBQ(), formatCBQ(), modeCBQ(), onboardingCBQ(), settingsFormatCBQ(), settingsLanguageCBQ() (+57 more)
+Nodes (62): doctorCancelCBQ(), downloadPackChooseCBQ(), downloadPackFormatCBQ(), modeCBQ(), onboardingCBQ(), settingsFormatCBQ(), settingsLanguageCBQ(), settingsNotificationsCBQ() (+54 more)
 
 ### Community 4 - "starsPaymentHandler.ts"
-Cohesion: 0.15
-Nodes (22): bot, botToken, setBotCommands(), starsSupportCBQ(), adminUserIds, CONFIG, configuredStartupTimeout, recordSupportPayment() (+14 more)
+Cohesion: 0.10
+Nodes (37): bot, botToken, setBotCommands(), startCommand(), requireActiveSubscription(), sendSubscriptionPrompt(), subscribeCommand(), subscriptionOpenCBQ() (+29 more)
 
 ### Community 5 - "Q: Как исправить неравномерное движение заливки пальца при конвертации Jitter Lottie в Telegram TGS?"
 Cohesion: 0.50
 Nodes (3): Answer, Q: Как исправить неравномерное движение заливки пальца при конвертации Jitter Lottie в Telegram TGS?, Source Nodes
 
 ### Community 6 - "users.ts"
-Cohesion: 0.38
-Nodes (8): isAdmin(), usersCBQ(), buildUsersKeyboard(), buildUsersPageText(), formatUserLabel(), usersCommand(), getUsersPage(), StoredUser
+Cohesion: 0.48
+Nodes (6): buildUsersKeyboard(), buildUsersPageText(), formatUserLabel(), usersCommand(), getUsersPage(), StoredUser
 
 ### Community 7 - "Q: Какие новые продуктовые функции лучше всего повысят конверсию, вовлечённость и удержание Sticker2LottieBot?"
 Cohesion: 0.50
 Nodes (3): Answer, Q: Какие новые продуктовые функции лучше всего повысят конверсию, вовлечённость и удержание Sticker2LottieBot?, Source Nodes
 
 ### Community 8 - "svgFileToTgsSticker.ts"
+Cohesion: 0.07
+Nodes (51): addCubic(), addLine(), applyMatrix(), arcToCubics(), attrsWithClasses(), buildBinaryCaption(), buildCaption(), collectShapeDefinitions() (+43 more)
+
+### Community 9 - "subscription.test.mjs"
 Cohesion: 0.09
-Nodes (47): addCubic(), addLine(), applyMatrix(), arcToCubics(), attrsWithClasses(), buildBinaryCaption(), buildCaption(), collectShapeDefinitions() (+39 more)
+Nodes (4): callback(), command(), message(), send()
 
 ### Community 10 - "lottieAutoFix.ts"
 Cohesion: 0.24
@@ -112,60 +117,58 @@ Cohesion: 0.40
 Nodes (4): Answer, Outcome, Q: Какие фичи добавить в Sticker2LottieBot и как лучше продвигать бот с учетом текущей статистики?, Source Nodes
 
 ### Community 12 - "logProductEvent"
-Cohesion: 0.11
-Nodes (32): autoFixCBQ(), demoLottie, logProductEvent(), documentHandler(), stickerHandler(), downloadTelegramFile(), getTelegramFileBuffer(), buildCaption() (+24 more)
+Cohesion: 0.10
+Nodes (30): autoFixCBQ(), demoLottie, logProductEvent(), getTelegramFileBuffer(), buildCaption(), CompatibilityCheck, downloadAsBuffer(), extractLottieJson() (+22 more)
 
 ### Community 13 - "package.json"
-Cohesion: 0.06
-Nodes (35): abort-controller, axios, dotenv, file-type, grammy, jszip, author, dependencies (+27 more)
+Cohesion: 0.07
+Nodes (34): author, dependencies, abort-controller@^3.0.0, axios@^1.10.0, dotenv@^17.2.0, file-type@^21.0.0, grammy@1.37.0, jszip@^3.10.1 (+26 more)
 
-### Community 14 - "/graphify"
-Cohesion: 0.06
-Nodes (30): For --cluster-only, For git commit hook, For /graphify add, For /graphify explain, For /graphify path, For /graphify query, For native CLAUDE.md integration, For --update (incremental re-extraction) (+22 more)
+### Community 14 - "publishStickerPack.ts"
+Cohesion: 0.23
+Nodes (8): clearStickerPackBuilder(), updateStickerPackBuilderEmoji(), buildStickerSetName(), firstEmoji(), handleStickerPackBuilderText(), StickerPackBuilderPendingInput, StickerPackBuilderStore, stickerPackBuilderStore
 
 ### Community 15 - "🚀 How to Use"
-Cohesion: 0.09
-Nodes (22): 1. Clone the repository, 1. Create a `.compose.env` file, 2. Install dependencies, 2. Run container, 3. Create a `.env` file, 4. Run the bot, 📫 Author, 🐳 Docker Setup (+14 more)
+Cohesion: 0.08
+Nodes (23): 1. Clone the repository, 1. Create a `.compose.env` file, 2. Install dependencies, 2. Run container, 3. Create a `.env` file, 4. Run the bot, 📫 Author, 🐳 Docker Setup (+15 more)
 
 ### Community 16 - "compilerOptions"
-Cohesion: 0.14
-Nodes (13): src/**/*, compilerOptions, allowSyntheticDefaultImports, esModuleInterop, forceConsistentCasingInFileNames, module, moduleResolution, outDir (+5 more)
+Cohesion: 0.15
+Nodes (12): compilerOptions, allowSyntheticDefaultImports, esModuleInterop, forceConsistentCasingInFileNames, module, moduleResolution, outDir, skipLibCheck (+4 more)
 
-### Community 17 - "convertSvgFile.ts"
-Cohesion: 0.70
-Nodes (4): execFileAsync, fileExists(), findOnPath(), resolveLottieConvertBin()
+### Community 17 - "tgs-bot"
+Cohesion: 0.29
+Nodes (6): services, tgs-bot, env_file, image, restart, volumes
 
 ### Community 19 - "Q: Как Моя студия хранит стикеры: файлами на сервере или ссылками Telegram?"
 Cohesion: 0.50
 Nodes (3): Answer, Q: Как Моя студия хранит стикеры: файлами на сервере или ссылками Telegram?, Source Nodes
 
-### Community 20 - "broadcast.ts"
-Cohesion: 0.83
-Nodes (3): broadcastCommand(), sleep(), getAllTelegramUserIds()
+### Community 20 - "isAdmin"
+Cohesion: 0.35
+Nodes (7): isAdmin(), usersCBQ(), broadcastCommand(), sleep(), statsCommand(), getAdminStats(), getAllTelegramUserIds()
 
-### Community 22 - "doctor.ts"
-Cohesion: 0.29
-Nodes (4): doctorStartCBQ(), doctorCommand(), startDoctor(), DoctorStore
+### Community 21 - "Q: Почему SVG с CSS-классами становится чёрным при конвертации в TGS?"
+Cohesion: 0.50
+Nodes (3): Answer, Q: Почему SVG с CSS-классами становится чёрным при конвертации в TGS?, Source Nodes
 
 ## Knowledge Gaps
-- **160 isolated node(s):** `name`, `version`, `type`, `description`, `author` (+155 more)
-  These have ≤1 connection - possible missing edges or undocumented components.
-- **2 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **1 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `tr()` connect `index.ts` to `downloadStickerSet.ts`, `starsPaymentHandler.ts`, `svgFileToTgsSticker.ts`, `logProductEvent`, `doctor.ts`?**
-  _High betweenness centrality (0.068) - this node is a cross-community bridge._
-- **Why does `logProductEvent()` connect `logProductEvent` to `database.ts`, `downloadStickerSet.ts`, `index.ts`, `starsPaymentHandler.ts`, `svgFileToTgsSticker.ts`, `doctor.ts`?**
-  _High betweenness centrality (0.046) - this node is a cross-community bridge._
-- **Why does `ConvertFlowStore` connect `downloadStickerSet.ts` to `index.ts`, `logProductEvent`?**
-  _High betweenness centrality (0.018) - this node is a cross-community bridge._
-- **Are the 47 inferred relationships involving `startServer()` (e.g. with `autoFixCBQ()` and `doctorCancelCBQ()`) actually correct?**
-  _`startServer()` has 47 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `name`, `version`, `type` to the rest of the system?**
-  _160 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Why does `grammy` connect `grammy` to `index.ts`, `starsPaymentHandler.ts`, `users.ts`, `svgFileToTgsSticker.ts`, `logProductEvent`, `package.json`, `publishStickerPack.ts`, `isAdmin`?**
+  _High betweenness centrality (0.100) - this node is a cross-community bridge._
+- **Are the 49 inferred relationships involving `startServer()` (e.g. with `autoFixCBQ()` and `doctorCancelCBQ()`) actually correct?**
+  _`startServer()` has 49 INFERRED edges - model-reasoned connections that need verification._
 - **Should `database.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.046511627906976744 - nodes in this community are weakly interconnected._
-- **Should `downloadStickerSet.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.07770582793709528 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.041666666666666664 - nodes in this community are weakly interconnected._
+- **Why does `tr()` connect `index.ts` to `grammy`, `starsPaymentHandler.ts`, `svgFileToTgsSticker.ts`, `logProductEvent`, `publishStickerPack.ts`?**
+  _High betweenness centrality (0.080) - this node is a cross-community bridge._
+- **Should `grammy` be split into smaller, more focused modules?**
+  _Cohesion score 0.07957393483709273 - nodes in this community are weakly interconnected._
+- **Why does `logProductEvent()` connect `logProductEvent` to `database.ts`, `grammy`, `index.ts`, `starsPaymentHandler.ts`, `svgFileToTgsSticker.ts`, `publishStickerPack.ts`?**
+  _High betweenness centrality (0.043) - this node is a cross-community bridge._
+- **Should `index.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.08280701754385965 - nodes in this community are weakly interconnected._

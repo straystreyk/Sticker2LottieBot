@@ -9,10 +9,7 @@ import {
   parseAndInspectLottie,
   replyWithTgsDocument,
 } from "../logic/lottieFileToTgsSticker.js";
-import {
-  sendDonationPromptSafely,
-  sendPostConversionMessages,
-} from "../logic/resultActions.js";
+import { sendPostConversionMessages } from "../logic/resultActions.js";
 import { autoFixStore } from "../store/autoFixStore.js";
 import { resultStore } from "../store/resultStore.js";
 import { recordSentResult } from "../logic/conversionHistory.js";
@@ -58,7 +55,6 @@ export const autoFixCBQ: CallbackQueryMiddleware<Context> = async (ctx) => {
       logProductEvent(userId, "autofix_incomplete", {
         warnings: compatibility.warnings,
       });
-      await sendDonationPromptSafely(ctx);
       return;
     }
 

@@ -27,13 +27,18 @@ import {
 } from "./cbq/downloadPackCBQ.js";
 import { stickerPackAddCBQ } from "./cbq/stickerPackCBQ.js";
 import { autoFixCBQ } from "./cbq/autoFixCBQ.js";
-import { starsSupportCBQ } from "./cbq/starsSupportCBQ.js";
 import { paySupportCommand } from "./commands/paySupport.js";
 import {
   starsPreCheckoutHandler,
+  starsRefundedPaymentHandler,
   starsSuccessfulPaymentHandler,
 } from "./handlers/starsPaymentHandler.js";
-import { sendDonationPrompt } from "./logic/sendDonationPrompt.js";
+import {
+  requireActiveSubscription,
+  subscribeCommand,
+  subscriptionOpenCBQ,
+} from "./commands/subscribe.js";
+import { isSubscriptionPrice } from "./logic/subscription.js";
 import { studioCommand } from "./commands/studio.js";
 import { doctorCommand } from "./commands/doctor.js";
 import { stickerPackBuilderCommand } from "./commands/stickerPackBuilder.js";
@@ -59,6 +64,7 @@ import {
   inlineQueryHandler,
 } from "./handlers/inlineQueryHandler.js";
 import { CONFIG } from "./config.js";
+import { tr } from "./i18n.js";
 import { logError, logInfo } from "./logger.js";
 import type { Context } from "grammy";
 import { AbortController } from "abort-controller";
@@ -85,6 +91,7 @@ function getMessageKind(ctx: Context) {
   if (message.voice) return "voice";
   if (message.audio) return "audio";
   if (message.successful_payment) return "successful_payment";
+  if (message.refunded_payment) return "refunded_payment";
   return "other";
 }
 
@@ -95,13 +102,18 @@ function getCommand(ctx: Context) {
 }
 
 const startServer = async () => {
+  if (!isSubscriptionPrice(CONFIG.subscriptionPriceStars)) {
+    throw new Error(
+      "Set SUBSCRIPTION_PRICE_STARS to an integer from 1 to 10000 in .env or .compose.env.",
+    );
+  }
+
   logInfo("startup.begin", {
     node_env: process.env.NODE_ENV ?? "development",
     node_version: process.version,
     db_path: CONFIG.dbPath,
     bot_token_configured: Boolean(CONFIG.botToken.trim()),
-    donation_wallet_configured: Boolean(CONFIG.donationTonAddress.trim()),
-    stars_support_enabled: true,
+    subscription_price_stars: CONFIG.subscriptionPriceStars,
     admin_count: CONFIG.adminUserIds.length,
     startup_timeout_ms: CONFIG.startupTimeoutMs,
     transport: "long_polling",
@@ -159,24 +171,40 @@ const startServer = async () => {
     }
   });
 
-  bot.command("convert", convertCommand);
-  bot.command("download_pack", downloadPackCommand);
+  bot.command("start", startCommand);
+  bot.command("subscribe", subscribeCommand);
   bot.command("help", helpCommand);
-  bot.command("settings", settingsCommand);
+  bot.command("paysupport", paySupportCommand);
   bot.command("stats", statsCommand);
   bot.command("users", usersCommand);
   bot.command("broadcast", broadcastCommand);
-  bot.command("paysupport", paySupportCommand);
-  bot.command("support", sendDonationPrompt);
+  bot.callbackQuery(/^users:(\d+)$/, usersCBQ);
+  bot.callbackQuery("subscription:open", subscriptionOpenCBQ);
+  bot.callbackQuery(/^support:stars:(50|100|250)$/, (ctx) =>
+    ctx.answerCallbackQuery({
+      text: tr(
+        ctx,
+        "Use /subscribe to manage your subscription.",
+        "Для подписки используйте /subscribe.",
+      ),
+      show_alert: true,
+    }),
+  );
+  bot.on("pre_checkout_query", starsPreCheckoutHandler);
+  bot.on("message:successful_payment", starsSuccessfulPaymentHandler);
+  bot.on("message:refunded_payment", starsRefundedPaymentHandler);
+
+  bot.use(requireActiveSubscription);
+
+  bot.command("convert", convertCommand);
+  bot.command("download_pack", downloadPackCommand);
+  bot.command("settings", settingsCommand);
   bot.command("my", studioCommand);
   bot.command("doctor", doctorCommand);
   bot.command("pack_builder", stickerPackBuilderCommand);
 
-  bot.command("start", startCommand);
-
   bot.callbackQuery(/^mode:(tgs2lottie|lottie2tgs)$/, modeCBQ);
   bot.callbackQuery(/^format:(lottie|json)$/, formatCBQ);
-  bot.callbackQuery(/^users:(\d+)$/, usersCBQ);
   bot.callbackQuery(/^onboard:(tgs|file|demo)$/, onboardingCBQ);
   bot.callbackQuery(/^settings:open$/, settingsOpenCBQ);
   bot.callbackQuery(/^settings:format:(lottie|json)$/, settingsFormatCBQ);
@@ -189,7 +217,6 @@ const startServer = async () => {
   bot.callbackQuery(/^packdl:(files|json|lottie)$/, downloadPackFormatCBQ);
   bot.callbackQuery(/^pack:add$/, stickerPackAddCBQ);
   bot.callbackQuery(/^autofix:latest$/, autoFixCBQ);
-  bot.callbackQuery(/^support:stars:(50|100|250)$/, starsSupportCBQ);
   bot.callbackQuery(/^studio:page:(\d+)$/, studioPageCBQ);
   bot.callbackQuery(/^studio:view:(\d+)$/, studioViewCBQ);
   bot.callbackQuery(/^studio:fav:(\d+)$/, studioFavoriteCBQ);
@@ -205,8 +232,6 @@ const startServer = async () => {
   bot.callbackQuery(/^builder:clear$/, stickerPackBuilderClearCBQ);
   bot.callbackQuery(/^builder:noop:(\d+)$/, stickerPackBuilderNoopCBQ);
 
-  bot.on("pre_checkout_query", starsPreCheckoutHandler);
-  bot.on("message:successful_payment", starsSuccessfulPaymentHandler);
   bot.on("inline_query", inlineQueryHandler);
   bot.on("chosen_inline_result", chosenInlineResultHandler);
 
@@ -227,10 +252,11 @@ const startServer = async () => {
 
   logInfo("handlers.registered", {
     commands: 13,
-    callbacks: 25,
+    callbacks: 28,
     message_handlers: [
       "pre_checkout_query",
       "successful_payment",
+      "refunded_payment",
       "inline_query",
       "chosen_inline_result",
       "sticker",

@@ -5,10 +5,7 @@ import JSZip from "jszip";
 import { logConversion, logProductEvent } from "../db/database.js";
 import { autoFixStore } from "../store/autoFixStore.js";
 import { resultStore } from "../store/resultStore.js";
-import {
-  sendDonationPromptSafely,
-  sendPostConversionMessages,
-} from "./resultActions.js";
+import { sendPostConversionMessages } from "./resultActions.js";
 import { tr } from "../i18n.js";
 import { recordSentResult } from "./conversionHistory.js";
 import { replyWithTgsDocument } from "./tgsDocument.js";
@@ -288,7 +285,6 @@ export async function lottieFileToTgsSticker(ctx: Context, fileId: string) {
         },
       );
 
-      await sendDonationPromptSafely(ctx);
       return;
     }
 
@@ -341,7 +337,6 @@ export async function lottieFileToTgsSticker(ctx: Context, fileId: string) {
         errorMessage: message,
       });
 
-      await sendDonationPromptSafely(ctx);
       return;
     }
 

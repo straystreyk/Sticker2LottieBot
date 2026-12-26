@@ -14,8 +14,7 @@ const configuredStartupTimeout = Number(process.env.BOT_STARTUP_TIMEOUT_MS || "1
 export const CONFIG = {
   botToken: process.env.BOT_TOKEN || "",
   dbPath: process.env.DB_PATH || "./data/sticker2lottie.sqlite",
-  donationTonAddress:
-    process.env.DONATION_TON_ADDRESS || "UQCAFHfmY6ov2iMzDJMpDSKcRMyC7VSlJKc8bG5raql7kluE",
+  subscriptionPriceStars: Number(process.env.SUBSCRIPTION_PRICE_STARS ?? 280),
   adminUserIds,
   startupTimeoutMs:
     Number.isFinite(configuredStartupTimeout) && configuredStartupTimeout >= 1000

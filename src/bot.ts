@@ -20,6 +20,10 @@ const setBotCommands = async () => {
       description: "Open the main menu",
     },
     {
+      command: "subscribe",
+      description: "Subscribe or check your access",
+    },
+    {
       command: "convert",
       description: "Choose the default TGS output",
     },
@@ -38,10 +42,6 @@ const setBotCommands = async () => {
     {
       command: "paysupport",
       description: "Help with Telegram Stars payments",
-    },
-    {
-      command: "support",
-      description: "Support the bot with Stars or TON",
     },
     {
       command: "my",
@@ -71,6 +71,7 @@ const setBotCommands = async () => {
     await bot.api.setMyCommands(
       [
         { command: "start", description: "Открыть главное меню" },
+        { command: "subscribe", description: "Оформить подписку или проверить срок" },
         { command: "convert", description: "Выбрать формат для TGS" },
         {
           command: "download_pack",
@@ -81,10 +82,6 @@ const setBotCommands = async () => {
         {
           command: "paysupport",
           description: "Помощь с платежами Telegram Stars",
-        },
-        {
-          command: "support",
-          description: "Поддержать бота Stars или TON",
         },
         { command: "my", description: "Открыть сохранённые результаты" },
         { command: "doctor", description: "Проверить файл или стикерпак" },

@@ -153,6 +153,30 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS support_payments_user_created_idx
   ON support_payments (telegram_user_id, created_at);
 
+  CREATE TABLE IF NOT EXISTS subscription_payments (
+    telegram_payment_charge_id TEXT NOT NULL,
+    telegram_user_id INTEGER NOT NULL REFERENCES users (telegram_user_id),
+    invoice_payload TEXT NOT NULL,
+    amount INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    PRIMARY KEY (telegram_payment_charge_id, expires_at)
+  );
+
+  CREATE INDEX IF NOT EXISTS subscription_payments_user_expiry_idx
+  ON subscription_payments (telegram_user_id, expires_at DESC);
+
+  CREATE TABLE IF NOT EXISTS subscription_refunds (
+    telegram_payment_charge_id TEXT NOT NULL,
+    invoice_payload TEXT NOT NULL,
+    PRIMARY KEY (telegram_payment_charge_id, invoice_payload)
+  );
+
+  CREATE TABLE IF NOT EXISTS subscription_checkouts (
+    telegram_user_id INTEGER PRIMARY KEY REFERENCES users (telegram_user_id),
+    query_id TEXT NOT NULL,
+    expires_at INTEGER NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS conversion_results (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     telegram_user_id INTEGER NOT NULL,
@@ -280,6 +304,42 @@ const insertSupportPaymentStmt = db.prepare(`
     provider_payment_charge_id
   )
   VALUES (?, ?, ?, ?, ?, ?)
+`);
+
+const subscriptionExpiryQuery = `
+  SELECT MAX(p.expires_at) AS expires_at
+  FROM subscription_payments p
+  WHERE p.telegram_user_id = $userId
+    AND NOT EXISTS (
+      SELECT 1 FROM subscription_refunds r
+      WHERE r.telegram_payment_charge_id = p.telegram_payment_charge_id
+        AND r.invoice_payload = p.invoice_payload
+    )
+`;
+
+const subscriptionExpiryStmt = db.prepare(subscriptionExpiryQuery);
+
+const reserveSubscriptionCheckoutStmt = db.prepare(`
+  INSERT INTO subscription_checkouts (telegram_user_id, query_id, expires_at)
+  SELECT $userId, $queryId, $expiresAt
+  WHERE COALESCE((${subscriptionExpiryQuery}), 0) <= $now
+  ON CONFLICT (telegram_user_id) DO UPDATE
+  SET query_id = excluded.query_id, expires_at = excluded.expires_at
+  WHERE subscription_checkouts.expires_at <= $now
+    OR subscription_checkouts.query_id = excluded.query_id
+`);
+
+const insertSubscriptionPaymentStmt = db.prepare(`
+  INSERT INTO subscription_payments (
+    telegram_payment_charge_id, telegram_user_id, invoice_payload, amount, expires_at
+  ) VALUES (?, ?, ?, ?, ?)
+  ON CONFLICT (telegram_payment_charge_id, expires_at) DO NOTHING
+`);
+
+const insertSubscriptionRefundStmt = db.prepare(`
+  INSERT INTO subscription_refunds (telegram_payment_charge_id, invoice_payload)
+  VALUES (?, ?)
+  ON CONFLICT (telegram_payment_charge_id, invoice_payload) DO NOTHING
 `);
 
 const insertConversionResultStmt = db.prepare(`
@@ -578,6 +638,52 @@ export function recordSupportPayment(input: SupportPaymentInput) {
   );
 
   return Number(result.changes) > 0;
+}
+
+export function getSubscriptionExpiry(telegramUserId: number) {
+  const row = subscriptionExpiryStmt.get({ userId: telegramUserId }) as {
+    expires_at: number | null;
+  };
+  return row.expires_at ?? 0;
+}
+
+export function reserveSubscriptionCheckout(
+  userId: number,
+  queryId: string,
+  now: number,
+) {
+  const result = reserveSubscriptionCheckoutStmt.run({
+    userId,
+    queryId,
+    now,
+    // Let abandoned checkouts expire while the payment confirmation is pending.
+    expiresAt: now + 120,
+  });
+  return Number(result.changes) > 0;
+}
+
+export function recordSubscriptionPayment(input: {
+  telegramUserId: number;
+  telegramPaymentChargeId: string;
+  invoicePayload: string;
+  amount: number;
+  expiresAt: number;
+}) {
+  const result = insertSubscriptionPaymentStmt.run(
+    input.telegramPaymentChargeId,
+    input.telegramUserId,
+    input.invoicePayload,
+    input.amount,
+    input.expiresAt,
+  );
+  return Number(result.changes) > 0;
+}
+
+export function recordSubscriptionRefund(
+  chargeId: string,
+  invoicePayload: string,
+) {
+  insertSubscriptionRefundStmt.run(chargeId, invoicePayload);
 }
 
 export function recordConversionResult(input: ConversionResultInput) {

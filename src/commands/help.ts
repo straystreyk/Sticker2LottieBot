@@ -3,6 +3,8 @@ import { tr } from "../i18n.js";
 
 export async function helpCommand(ctx: Context) {
   const keyboard = new InlineKeyboard()
+    .text(tr(ctx, "Subscription", "Подписка"), "subscription:open")
+    .row()
     .text(tr(ctx, "My Studio", "Моя студия"), "studio:page:1")
     .row()
     .text(tr(ctx, "Sticker Doctor", "Sticker Doctor"), "doctor:start")

@@ -25,8 +25,8 @@ Working bot: https://t.me/Sticker2LottieBot
 - ✅ Create a personal sticker pack and add generated stickers to it
 - ✅ Download a full sticker pack as originals, JSON, or Lottie files
 - ✅ Russian and English interface
+- ✅ 30-day subscriptions with automatic renewal in Telegram Stars
 - ✅ Referral deep links and post-conversion share actions
-- ✅ Voluntary support through Telegram Stars or a permanently visible TON wallet
 - ✅ Persistent **My Studio** history with favorites and one-tap re-downloads
 - ✅ Personal inline gallery for sending recent results to any chat
 - ✅ Sticker Doctor for TGS/Lottie/SVG files and full sticker packs
@@ -40,6 +40,10 @@ Working bot: https://t.me/Sticker2LottieBot
 ---
 
 ## 🚀 How to Use
+
+Open `/subscribe` in a private chat with the bot to buy a 30-day subscription or check when access expires. Telegram renews the subscription using Stars. Manage auto-renewal in **Telegram → Settings → My Stars**.
+
+Conversion, downloads, Sticker Doctor, My Studio, the inline gallery, and sticker pack tools require an active subscription. Access begins after Telegram confirms payment and ends at the expiration time Telegram reports. `/subscribe`, `/help`, and `/paysupport` remain available after expiration.
 
 Send an animated sticker, `.json`, `.lottie`, or `.svg` file right away. The bot detects the direction automatically.
 
@@ -66,8 +70,6 @@ If you send a video or static sticker (`.webm` / `.webp`), the bot will return t
 No pre-selection is required for `.json` / `.lottie` files.
 
 After a successful conversion, tap **Add to my sticker pack**. The bot creates and manages a personal animated sticker pack for the user.
-
-The post-conversion support card and `/support` command offer 50, 100, or 250 Telegram Stars and keep the TON wallet visible. A Stars payment is recorded only after Telegram sends a successful payment confirmation. Use `/paysupport` if a payment needs assistance.
 
 If the animation violates Telegram limits, the bot sends the generated TGS as a file and offers **Fix automatically**. Auto-fix can resize the canvas, reduce FPS, shorten the animation to three seconds, and compact JSON. Raster image assets still require manual vectorization.
 
@@ -114,7 +116,7 @@ Advanced SVG features like text, filters, masks, embedded images, gradients, and
 
 ## 🛠️ Installation & Setup
 
-> ⚠️ Only one parameter is required: `BOT_TOKEN`
+Set `BOT_TOKEN` before starting the bot. The subscription defaults to 280 Stars per 30 days.
 
 ### 1. Clone the repository
 
@@ -135,13 +137,16 @@ npm install
 BOT_TOKEN=your_bot_token_here
 DB_PATH=./data/sticker2lottie.sqlite
 ADMIN_USER_IDS=123456789
-DONATION_TON_ADDRESS=your_ton_address
+SUBSCRIPTION_PRICE_STARS=280
 BOT_STARTUP_TIMEOUT_MS=15000
 ```
+
+To change the default price, set `SUBSCRIPTION_PRICE_STARS` to a whole number from 1 to 10,000. Telegram bills each subscription at the Stars price shown at checkout.
 
 ### 4. Run the bot
 
 ```bash
+npm run build
 npm run start
 ```
 
@@ -175,7 +180,7 @@ Every incoming update then prints `update.received` and `update.processed` witho
 BOT_TOKEN=your_bot_token_here
 DB_PATH=/data/sticker2lottie.sqlite
 ADMIN_USER_IDS=123456789
-DONATION_TON_ADDRESS=your_ton_address
+SUBSCRIPTION_PRICE_STARS=280
 BOT_STARTUP_TIMEOUT_MS=15000
 ```
 
@@ -195,6 +200,10 @@ docker run --rm \
   sticker2lottiebot:latest \
   node dist/scripts/convertSvgFile.js /work/example.svg /tmp/example.tgs
 ```
+
+## Subscription revenue
+
+Subscription payments go to the bot's Stars balance. The bot owner can withdraw the available balance as GRAM to a TON wallet through Fragment, subject to Telegram's withdrawal limits and availability. [Telegram withdrawal documentation](https://core.telegram.org/api/stars#withdrawing-revenue)
 
 ## 📊 Stats and SQLite
 

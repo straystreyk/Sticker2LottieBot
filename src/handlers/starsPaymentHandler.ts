@@ -1,60 +1,102 @@
 import type { Context } from "grammy";
-import { logProductEvent, recordSupportPayment } from "../db/database.js";
+import { CONFIG } from "../config.js";
+import {
+  getSubscriptionExpiry,
+  logProductEvent,
+  recordSubscriptionPayment,
+  recordSubscriptionRefund,
+  recordSupportPayment,
+  reserveSubscriptionCheckout,
+} from "../db/database.js";
 import { tr } from "../i18n.js";
 import { logInfo, logWarn } from "../logger.js";
 import { parseStarSupportPayload } from "../logic/starsSupport.js";
+import {
+  currentUnixTime,
+  parseSubscriptionPayload,
+  subscriptionExpiryText,
+} from "../logic/subscription.js";
 
 export async function starsPreCheckoutHandler(ctx: Context) {
   const query = ctx.preCheckoutQuery;
   if (!query) return;
 
-  const payload = parseStarSupportPayload(query.invoice_payload);
-  const valid =
+  const subscription = parseSubscriptionPayload(query.invoice_payload);
+  const matchesInvoice =
     query.currency === "XTR" &&
-    payload !== null &&
-    payload.telegramUserId === query.from.id &&
-    payload.amount === query.total_amount;
+    subscription?.userId === query.from.id &&
+    subscription.amount === query.total_amount &&
+    subscription.amount === CONFIG.subscriptionPriceStars;
 
-  if (!valid) {
-    logWarn("stars.pre_checkout_rejected", {
-      user_id: query.from.id,
-      currency: query.currency,
-      amount: query.total_amount,
-      payload_valid: payload !== null,
-    });
-    if (ctx.from?.id) {
-      logProductEvent(ctx.from.id, "stars_pre_checkout_rejected", {
-        currency: query.currency,
-        amount: query.total_amount,
-      });
-    }
+  if (!matchesInvoice) {
     await ctx.answerPreCheckoutQuery(
       false,
       tr(
         ctx,
-        "This payment could not be verified. Please create a new invoice in the bot.",
-        "Не удалось проверить платёж. Создайте новый счёт в боте.",
+        "Open /subscribe to get a new invoice for your account.",
+        "Откройте /subscribe, чтобы получить новый счёт для своего аккаунта.",
+      ),
+    );
+    return;
+  }
+
+  if (!reserveSubscriptionCheckout(query.from.id, query.id, currentUnixTime())) {
+    await ctx.answerPreCheckoutQuery(
+      false,
+      tr(
+        ctx,
+        "You already have an active subscription or a payment is in progress. Check /subscribe.",
+        "Подписка уже активна или платёж обрабатывается. Проверьте /subscribe.",
       ),
     );
     return;
   }
 
   await ctx.answerPreCheckoutQuery(true);
-  logProductEvent(query.from.id, "stars_pre_checkout_approved", {
-    currency: query.currency,
-    amount: query.total_amount,
-  });
-  logInfo("stars.pre_checkout_approved", {
-    user_id: query.from.id,
-    currency: query.currency,
-    amount: query.total_amount,
-  });
 }
 
 export async function starsSuccessfulPaymentHandler(ctx: Context) {
-  const payment = ctx.message?.successful_payment;
+  const message = ctx.message;
+  const payment = message?.successful_payment;
+  if (!message || !payment) return;
+
+  const subscription = parseSubscriptionPayload(payment.invoice_payload);
+  if (subscription) {
+    const expiresAt = payment.subscription_expiration_date;
+    if (
+      message.chat.type !== "private" ||
+      subscription.userId !== message.chat.id ||
+      payment.currency !== "XTR" ||
+      payment.total_amount !== subscription.amount ||
+      (!payment.is_recurring && !payment.is_first_recurring) ||
+      expiresAt === undefined ||
+      !Number.isSafeInteger(expiresAt) ||
+      expiresAt <= 0
+    ) {
+      logWarn("subscription.payment_unrecognized", { chat_id: message.chat.id });
+      return;
+    }
+
+    const inserted = recordSubscriptionPayment({
+      telegramUserId: subscription.userId,
+      telegramPaymentChargeId: payment.telegram_payment_charge_id,
+      invoicePayload: payment.invoice_payload,
+      amount: payment.total_amount,
+      expiresAt,
+    });
+    if (
+      inserted &&
+      expiresAt > currentUnixTime() &&
+      getSubscriptionExpiry(subscription.userId) === expiresAt
+    ) {
+      await ctx.reply(subscriptionExpiryText(ctx, expiresAt));
+    }
+    return;
+  }
+
+  // Telegram may still confirm a donation that was approved before checkout closed.
   const userId = ctx.from?.id;
-  if (!payment || !userId) return;
+  if (!userId) return;
 
   const payload = parseStarSupportPayload(payment.invoice_payload);
   const valid =
@@ -99,12 +141,18 @@ export async function starsSuccessfulPaymentHandler(ctx: Context) {
     currency: "XTR",
     amount: payment.total_amount,
   });
+}
 
-  await ctx.reply(
-    tr(
-      ctx,
-      `Thank you for supporting the bot with ${payment.total_amount} ⭐! It genuinely helps the project grow.`,
-      `Спасибо за поддержку бота на ${payment.total_amount} ⭐! Это действительно помогает проекту развиваться.`,
-    ),
-  );
+export function starsRefundedPaymentHandler(ctx: Context) {
+  const message = ctx.message;
+  const payment = message?.refunded_payment;
+  if (!payment || message.chat.type !== "private" || payment.currency !== "XTR") return;
+
+  const subscription = parseSubscriptionPayload(payment.invoice_payload);
+  if (
+    subscription?.userId === message.chat.id &&
+    subscription.amount === payment.total_amount
+  ) {
+    recordSubscriptionRefund(payment.telegram_payment_charge_id, payment.invoice_payload);
+  }
 }
