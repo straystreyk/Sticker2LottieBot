@@ -86,6 +86,18 @@ export type StoredUser = {
   managed_sticker_set_name: string | null;
 };
 
+type SubscriptionPaymentKind = "purchase" | "renewal";
+
+export type SubscriptionPaymentDetails = Pick<
+  StoredUser,
+  "telegram_user_id" | "username" | "first_name" | "last_name"
+> & {
+  amount: number;
+  expires_at: number;
+  payment_kind: SubscriptionPaymentKind | null;
+  refunded: 0 | 1;
+};
+
 export type UserPreferences = {
   lastMode: string | null;
   defaultOutputFormat: "json" | "lottie" | null;
@@ -228,6 +240,11 @@ ensureColumn("users", "start_source", "TEXT");
 ensureColumn("users", "referrer_user_id", "INTEGER");
 ensureColumn("users", "managed_sticker_set_name", "TEXT");
 ensureColumn("conversion_logs", "outcome", "TEXT NOT NULL DEFAULT 'completed'");
+ensureColumn(
+  "subscription_payments",
+  "payment_kind",
+  "TEXT CHECK (payment_kind IN ('purchase', 'renewal'))",
+);
 
 const upsertUserStmt = db.prepare(`
   INSERT INTO users (telegram_user_id, username, first_name, last_name, preferred_language)
@@ -331,9 +348,36 @@ const reserveSubscriptionCheckoutStmt = db.prepare(`
 
 const insertSubscriptionPaymentStmt = db.prepare(`
   INSERT INTO subscription_payments (
-    telegram_payment_charge_id, telegram_user_id, invoice_payload, amount, expires_at
-  ) VALUES (?, ?, ?, ?, ?)
+    telegram_payment_charge_id, telegram_user_id, invoice_payload, amount, expires_at, payment_kind
+  ) VALUES (?, ?, ?, ?, ?, ?)
   ON CONFLICT (telegram_payment_charge_id, expires_at) DO NOTHING
+`);
+
+const subscriptionPaymentDetailsQuery = `
+  SELECT p.telegram_user_id, u.username, u.first_name, u.last_name,
+         p.amount, p.expires_at, p.payment_kind,
+         EXISTS (
+           SELECT 1 FROM subscription_refunds r
+           WHERE r.telegram_payment_charge_id = p.telegram_payment_charge_id
+             AND r.invoice_payload = p.invoice_payload
+         ) AS refunded
+  FROM subscription_payments p
+  JOIN users u ON u.telegram_user_id = p.telegram_user_id
+`;
+
+const subscriptionPaymentDetailsStmt = db.prepare(`
+  ${subscriptionPaymentDetailsQuery}
+  WHERE p.telegram_payment_charge_id = ? AND p.expires_at = ?
+`);
+
+const subscriptionPaymentsCountStmt = db.prepare(`
+  SELECT COUNT(*) AS total FROM subscription_payments
+`);
+
+const subscriptionPaymentsPageStmt = db.prepare(`
+  ${subscriptionPaymentDetailsQuery}
+  ORDER BY p.rowid DESC
+  LIMIT ? OFFSET ?
 `);
 
 const insertSubscriptionRefundStmt = db.prepare(`
@@ -668,6 +712,7 @@ export function recordSubscriptionPayment(input: {
   invoicePayload: string;
   amount: number;
   expiresAt: number;
+  paymentKind: SubscriptionPaymentKind;
 }) {
   const result = insertSubscriptionPaymentStmt.run(
     input.telegramPaymentChargeId,
@@ -675,8 +720,28 @@ export function recordSubscriptionPayment(input: {
     input.invoicePayload,
     input.amount,
     input.expiresAt,
+    input.paymentKind,
   );
-  return Number(result.changes) > 0;
+  if (Number(result.changes) === 0) return;
+
+  return subscriptionPaymentDetailsStmt.get(
+    input.telegramPaymentChargeId,
+    input.expiresAt,
+  ) as SubscriptionPaymentDetails;
+}
+
+export function getSubscriptionPaymentsPage(page: number) {
+  const pageSize = 10;
+  const requestedPage = Number.isSafeInteger(page) && page > 0 ? page : 1;
+  const { total } = subscriptionPaymentsCountStmt.get() as { total: number };
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const currentPage = Math.min(requestedPage, totalPages);
+  const payments = subscriptionPaymentsPageStmt.all(
+    pageSize,
+    (currentPage - 1) * pageSize,
+  ) as SubscriptionPaymentDetails[];
+
+  return { payments, page: currentPage, totalPages };
 }
 
 export function recordSubscriptionRefund(

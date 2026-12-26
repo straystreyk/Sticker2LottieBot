@@ -210,6 +210,7 @@ Subscription payments go to the bot's Stars balance. The bot owner can withdraw 
 ## 📊 Stats and SQLite
 
 - `/stats` is available only to Telegram user IDs listed in `ADMIN_USER_IDS`
+- `/subscriptions` shows subscription payment history in private chats with admins. The bot also sends admins a private notification for each confirmed purchase or renewal.
 - `/users` shows users 20 at a time with inline pagination
 - `/broadcast` works when admin replies to a message and sends it to opted-in users in batches of 50
 - users are upserted automatically on every incoming update

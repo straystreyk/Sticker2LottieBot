@@ -5,13 +5,16 @@ test("Stars subscriptions control access through the production bot handlers", a
   process.env.BOT_TOKEN = "123456:test-token";
   process.env.DB_PATH = ":memory:";
   process.env.SUBSCRIPTION_PRICE_STARS = "300";
-  process.env.ADMIN_USER_IDS = "99";
+  process.env.ADMIN_USER_IDS = "99,100,99";
   t.mock.method(console, "log", () => {});
+  t.mock.method(console, "warn", () => {});
 
   const { default: bot } = await import("../dist/bot.js");
-  const { getSubscriptionExpiry, recordConversionResult } = await import(
-    "../dist/db/database.js"
-  );
+  const {
+    getSubscriptionExpiry,
+    recordConversionResult,
+    recordSubscriptionPayment,
+  } = await import("../dist/db/database.js");
   const { createSubscriptionPayload } = await import(
     "../dist/logic/subscription.js"
   );
@@ -25,6 +28,9 @@ test("Stars subscriptions control access through the production bot handlers", a
   const calls = [];
   bot.api.config.use(async (_previous, method, payload) => {
     calls.push({ method, payload });
+    if (method === "sendMessage" && payload.chat_id === 100) {
+      return { ok: false, error_code: 403, description: "Bot was blocked" };
+    }
     const results = {
       createInvoiceLink: "https://t.me/$test-invoice",
       getWebhookInfo: { url: "", pending_update_count: 0 },
@@ -45,14 +51,28 @@ test("Stars subscriptions control access through the production bot handlers", a
     .flatMap(({ payload }) => payload.commands.map(({ command }) => command));
   assert.ok(registeredCommands.includes("paysupport"));
   assert.ok(!registeredCommands.includes("support"));
+  for (const { payload } of calls.filter(
+    ({ method }) => method === "setMyCommands",
+  )) {
+    assert.equal(
+      payload.commands.some(({ command }) => command === "subscriptions"),
+      payload.scope?.type === "chat",
+    );
+  }
 
   const user = {
     id: 42,
     is_bot: false,
     first_name: "Test",
+    username: "sticker_buyer",
     language_code: "en",
   };
-  const chat = { id: user.id, type: "private" };
+  const admin = {
+    ...user,
+    id: 99,
+    first_name: "Admin",
+    username: "sticker_admin",
+  };
   let now = Math.floor(Date.now() / 1000);
   t.mock.method(Date, "now", () => now * 1000);
   let updateId = 0;
@@ -86,14 +106,18 @@ test("Stars subscriptions control access through the production bot handlers", a
     );
   }
 
-  function callback(data) {
+  function callback(data, sender = user) {
     return send({
       callback_query: {
         id: `button-${updateId + 1}`,
-        from: user,
+        from: sender,
         data,
         chat_instance: "private",
-        message: { message_id: 1, chat, date: now },
+        message: {
+          message_id: 1,
+          chat: { id: sender.id, type: "private" },
+          date: now,
+        },
       },
     });
   }
@@ -102,6 +126,26 @@ test("Stars subscriptions control access through the production bot handlers", a
     const call = calls.find((entry) => entry.method === method);
     assert.ok(call, `Expected ${method}`);
     return call.payload;
+  }
+
+  function assertPaymentNotice(title, expiresAt) {
+    const messages = calls
+      .filter(
+        ({ method, payload }) =>
+          method === "sendMessage" && payload.chat_id === admin.id,
+      )
+      .map(({ payload }) => payload.text);
+    assert.equal(messages.length, 1);
+    const text = messages[0];
+    assert.ok(text.startsWith(title));
+    assert.match(text, /Test · @sticker_buyer · ID 42/);
+    assert.match(text, /300 Stars/);
+    const date = new Intl.DateTimeFormat("en-GB", {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "UTC",
+    }).format(expiresAt * 1000);
+    assert.ok(text.includes(`Access until ${date} UTC`));
   }
 
   await command("/start studio");
@@ -149,6 +193,11 @@ test("Stars subscriptions control access through the production bot handlers", a
     subscription_expiration_date: now + invoice.subscription_period,
   };
   await message({ successful_payment: firstPayment });
+  assertPaymentNotice(
+    "Subscription purchased",
+    firstPayment.subscription_expiration_date,
+  );
+  assert.ok(calls.some(({ payload }) => payload.chat_id === user.id));
   assert.equal(
     getSubscriptionExpiry(user.id),
     firstPayment.subscription_expiration_date,
@@ -206,6 +255,10 @@ test("Stars subscriptions control access through the production bot handlers", a
     subscription_expiration_date: now + invoice.subscription_period,
   };
   await message({ successful_payment: renewal });
+  assertPaymentNotice(
+    "Subscription renewed",
+    renewal.subscription_expiration_date,
+  );
   await message({ successful_payment: firstPayment });
   assert.equal(
     getSubscriptionExpiry(user.id),
@@ -233,7 +286,38 @@ test("Stars subscriptions control access through the production bot handlers", a
   await command("/paysupport");
   assert.match(payloadFor("sendMessage").text, /@MasterSaya/);
 
-  const admin = { ...user, id: 99 };
+  await command("/subscriptions");
+  assert.match(payloadFor("sendMessage").text, /available to admins/);
+  await callback("subscriptions:page:2");
+  assert.equal(payloadFor("answerCallbackQuery").show_alert, true);
+  assert.equal(calls.length, 1);
+  await command("/subscriptions", admin);
+  assert.match(
+    payloadFor("sendMessage").text,
+    /Subscription renewed · refunded/,
+  );
+  assert.match(payloadFor("sendMessage").text, /Subscription purchased/);
+
+  for (let index = 0; index < 9; index++) {
+    recordSubscriptionPayment({
+      telegramUserId: user.id,
+      telegramPaymentChargeId: `older-fixture-${index}`,
+      invoicePayload: invoice.payload,
+      amount: 300,
+      expiresAt: now - 60,
+      paymentKind: "renewal",
+    });
+  }
+  await command("/subscriptions", admin);
+  assert.match(payloadFor("sendMessage").text, /1\/2/);
+  assert.equal(
+    payloadFor("sendMessage").reply_markup.inline_keyboard[0][0].callback_data,
+    "subscriptions:page:2",
+  );
+  await callback("subscriptions:page:2", admin);
+  assert.match(payloadFor("editMessageText").text, /2\/2/);
+  assert.match(payloadFor("editMessageText").text, /Subscription purchased/);
+
   assert.equal(getSubscriptionExpiry(admin.id), 0);
   await command("/start", admin);
   assert.match(payloadFor("sendMessage").text, /I convert Telegram stickers/);

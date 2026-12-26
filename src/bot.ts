@@ -107,6 +107,10 @@ const setBotCommands = async () => {
       description: "Show bot usage stats",
     },
     {
+      command: "subscriptions",
+      description: "Show subscription payments",
+    },
+    {
       command: "users",
       description: "Show users list",
     },

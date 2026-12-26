@@ -2,6 +2,7 @@ import { broadcastCommand } from "./commands/broadcast.js";
 import { convertCommand } from "./commands/convert.js";
 import { downloadPackCommand } from "./commands/downloadPack.js";
 import { statsCommand } from "./commands/stats.js";
+import { subscriptionsCommand, subscriptionsPageCBQ } from "./commands/subscriptions.js";
 import { usersCommand } from "./commands/users.js";
 import { formatCBQ } from "./cbq/formatCBQ.js";
 import { modeCBQ } from "./cbq/modeCBQ.js";
@@ -176,9 +177,11 @@ const startServer = async () => {
   bot.command("help", helpCommand);
   bot.command("paysupport", paySupportCommand);
   bot.command("stats", statsCommand);
+  bot.command("subscriptions", subscriptionsCommand);
   bot.command("users", usersCommand);
   bot.command("broadcast", broadcastCommand);
   bot.callbackQuery(/^users:(\d+)$/, usersCBQ);
+  bot.callbackQuery(/^subscriptions:page:(\d+)$/, subscriptionsPageCBQ);
   bot.callbackQuery("subscription:open", subscriptionOpenCBQ);
   bot.callbackQuery(/^support:stars:(50|100|250)$/, (ctx) =>
     ctx.answerCallbackQuery({
@@ -251,8 +254,8 @@ const startServer = async () => {
   });
 
   logInfo("handlers.registered", {
-    commands: 13,
-    callbacks: 28,
+    commands: 14,
+    callbacks: 29,
     message_handlers: [
       "pre_checkout_query",
       "successful_payment",

@@ -1,8 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type { Context } from "grammy";
 import { isAdmin } from "../admin.js";
-import { getSubscriptionExpiry } from "../db/database.js";
-import { getLocale, tr } from "../i18n.js";
+import {
+  getSubscriptionExpiry,
+  type SubscriptionPaymentDetails,
+} from "../db/database.js";
+import { getLocale, tr, type Locale } from "../i18n.js";
 
 export const SUBSCRIPTION_PERIOD_SECONDS = 30 * 24 * 60 * 60;
 
@@ -26,14 +29,55 @@ export function freeAdminAccessText(ctx: Context) {
   );
 }
 
-export function subscriptionExpiryText(ctx: Context, expiresAt: number) {
-  const locale = getLocale(ctx) === "ru" ? "ru-RU" : "en-GB";
-  const date = new Intl.DateTimeFormat(locale, {
+function formatSubscriptionDate(expiresAt: number, locale: Locale) {
+  const date = new Intl.DateTimeFormat(locale === "ru" ? "ru-RU" : "en-GB", {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: "UTC",
   }).format(expiresAt * 1000);
-  return tr(ctx, `Access until ${date} UTC.`, `Доступ до ${date} UTC.`);
+  return `${date} UTC`;
+}
+
+export function subscriptionExpiryText(ctx: Context, expiresAt: number) {
+  const locale = getLocale(ctx);
+  const date = formatSubscriptionDate(expiresAt, locale);
+  return locale === "ru" ? `Доступ до ${date}.` : `Access until ${date}.`;
+}
+
+export function formatSubscriptionPayment(
+  payment: SubscriptionPaymentDetails,
+  locale: Locale,
+) {
+  const ru = locale === "ru";
+  const titles = {
+    purchase: ru ? "Покупка подписки" : "Subscription purchased",
+    renewal: ru ? "Продление подписки" : "Subscription renewed",
+    payment: ru ? "Оплата подписки" : "Subscription payment",
+  };
+  const title = titles[payment.payment_kind ?? "payment"];
+  const name = [payment.first_name, payment.last_name]
+    .filter(Boolean)
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const payer = [
+    name,
+    payment.username ? `@${payment.username}` : "",
+    `ID ${payment.telegram_user_id}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const deadline = formatSubscriptionDate(payment.expires_at, locale);
+  const accessLabel = ru ? "Доступ до" : "Access until";
+  const paidPeriodLabel = ru ? "Оплаченный период до" : "Paid period until";
+  const periodLabel = payment.refunded ? paidPeriodLabel : accessLabel;
+
+  return [
+    payment.refunded ? `${title} · ${ru ? "возврат" : "refunded"}` : title,
+    payer,
+    `${payment.amount} Stars`,
+    `${periodLabel} ${deadline}`,
+  ].join("\n");
 }
 
 export function createSubscriptionPayload(userId: number, amount: number) {

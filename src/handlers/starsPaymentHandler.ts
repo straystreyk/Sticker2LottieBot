@@ -1,23 +1,50 @@
-import type { Context } from "grammy";
+import { GrammyError, type Context } from "grammy";
 import { isAdmin } from "../admin.js";
 import { CONFIG } from "../config.js";
 import {
   getSubscriptionExpiry,
+  getUserPreferences,
   logProductEvent,
   recordSubscriptionPayment,
   recordSubscriptionRefund,
   recordSupportPayment,
   reserveSubscriptionCheckout,
+  type SubscriptionPaymentDetails,
 } from "../db/database.js";
 import { tr } from "../i18n.js";
 import { logInfo, logWarn } from "../logger.js";
 import { parseStarSupportPayload } from "../logic/starsSupport.js";
 import {
   currentUnixTime,
+  formatSubscriptionPayment,
   freeAdminAccessText,
   parseSubscriptionPayload,
   subscriptionExpiryText,
 } from "../logic/subscription.js";
+
+async function notifySubscriptionAdmins(
+  ctx: Context,
+  payment: SubscriptionPaymentDetails,
+) {
+  await Promise.all(
+    Array.from(new Set(CONFIG.adminUserIds), async (adminId) => {
+      try {
+        const locale = getUserPreferences(adminId).preferredLanguage ?? "en";
+        await ctx.api.sendMessage(
+          adminId,
+          formatSubscriptionPayment(payment, locale),
+        );
+      } catch (error) {
+        logWarn("subscription.admin_notification_failed", {
+          admin_user_id: adminId,
+          payer_user_id: payment.telegram_user_id,
+          telegram_error_code:
+            error instanceof GrammyError ? error.error_code : undefined,
+        });
+      }
+    }),
+  );
+}
 
 export async function starsPreCheckoutHandler(ctx: Context) {
   const query = ctx.preCheckoutQuery;
@@ -47,7 +74,9 @@ export async function starsPreCheckoutHandler(ctx: Context) {
     return;
   }
 
-  if (!reserveSubscriptionCheckout(query.from.id, query.id, currentUnixTime())) {
+  if (
+    !reserveSubscriptionCheckout(query.from.id, query.id, currentUnixTime())
+  ) {
     await ctx.answerPreCheckoutQuery(
       false,
       tr(
@@ -80,24 +109,31 @@ export async function starsSuccessfulPaymentHandler(ctx: Context) {
       !Number.isSafeInteger(expiresAt) ||
       expiresAt <= 0
     ) {
-      logWarn("subscription.payment_unrecognized", { chat_id: message.chat.id });
+      logWarn("subscription.payment_unrecognized", {
+        chat_id: message.chat.id,
+      });
       return;
     }
 
-    const inserted = recordSubscriptionPayment({
+    const recorded = recordSubscriptionPayment({
       telegramUserId: subscription.userId,
       telegramPaymentChargeId: payment.telegram_payment_charge_id,
       invoicePayload: payment.invoice_payload,
       amount: payment.total_amount,
       expiresAt,
+      paymentKind: payment.is_first_recurring ? "purchase" : "renewal",
     });
-    if (
-      inserted &&
+    if (!recorded) return;
+
+    const notifyBuyer =
       expiresAt > currentUnixTime() &&
-      getSubscriptionExpiry(subscription.userId) === expiresAt
-    ) {
-      await ctx.reply(subscriptionExpiryText(ctx, expiresAt));
-    }
+      getSubscriptionExpiry(subscription.userId) === expiresAt;
+    await Promise.all([
+      notifySubscriptionAdmins(ctx, recorded),
+      notifyBuyer
+        ? ctx.reply(subscriptionExpiryText(ctx, expiresAt))
+        : undefined,
+    ]);
     return;
   }
 
@@ -153,13 +189,17 @@ export async function starsSuccessfulPaymentHandler(ctx: Context) {
 export function starsRefundedPaymentHandler(ctx: Context) {
   const message = ctx.message;
   const payment = message?.refunded_payment;
-  if (!payment || message.chat.type !== "private" || payment.currency !== "XTR") return;
+  if (!payment || message.chat.type !== "private" || payment.currency !== "XTR")
+    return;
 
   const subscription = parseSubscriptionPayload(payment.invoice_payload);
   if (
     subscription?.userId === message.chat.id &&
     subscription.amount === payment.total_amount
   ) {
-    recordSubscriptionRefund(payment.telegram_payment_charge_id, payment.invoice_payload);
+    recordSubscriptionRefund(
+      payment.telegram_payment_charge_id,
+      payment.invoice_payload,
+    );
   }
 }
